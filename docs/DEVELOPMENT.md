@@ -75,6 +75,13 @@ PinPoint.exe --shot out.png x y w h  # HDR-correct screenshot of a screen area, 
 * **Gleam** (`Controls/GleamLayer`) is static light on the glass: two soft pools (lead colour top-left, trail colour bottom-right) and a 1px diagonal edge, rebuilt only when the theme or Gleam settings change. Never animate it or sample the desktop. `GleamLayer.PresetColors` is the one place the preset colours live.
 * **Glass buttons** (`LiquidGlassButtonStyle` in `Styles/Common.xaml`) draw their light with `Controls/GlassDropLayer`, from the same preset and direction as the Gleam, so buttons and window are lit together. Bodies stay clear: the window's acrylic is the transparency. Set `controls:GlassDropLayer.Primary="True"` on a button's style for the primary action.
 * **Peek** animates on its own ticker thread (with `timeBeginPeriod(1)`), not `CompositionTarget.Rendering`, which starves while a game has the GPU.
+## Secrets
+
+* **At rest:** `SecretVault` (Core) wraps DPAPI with the current user scope and a fixed entropy, so only this Windows account on this PC can decrypt. Secure snip images are written as `PPSECRET1\n` + the DPAPI blob in the same `{snipId}.png` path; `SnipStorage.LoadPngAsync` undoes it transparently.
+* **Notes:** `NoteSecrets` (Core, tested) keeps the editor text with each secret as one 🔐 and stores `⟦pp-secret:…⟧` tokens; a secured note is one `⟦pp-locked:…⟧` token. Edits are diffed to keep secrets with their markers (cut/paste and undo restore them from a stash). The editor only holds plain secrets while they're shown, read-only.
+* **Showing:** `SecureGate` asks Windows Hello (`UserConsentVerifierInterop`, parented to the pin) and falls back to `WindowsPasswordCheck` (CredUI + LogonUser). One check covers the next minute.
+* **Pictures and lists** use `NoteSecrets.Mask` and `CollageImage.Secure`, so nothing secret reaches a board image, thumbnail or the Pins list.
+
 ## Gotchas
 
 * **Clipboard images** must go in as a native `InMemoryRandomAccessStream`, followed by `Clipboard.Flush()` (see `SnipStorage.CopyPngToClipboardAsync`). A .NET `MemoryStream` wrapper looks fine but leaves the clipboard empty.

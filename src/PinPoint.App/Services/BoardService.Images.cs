@@ -44,7 +44,7 @@ public sealed partial class BoardService
     {
         var layers = new List<(nint Handle, CollageItem Item, bool IsWindow)>();
         foreach (var snip in _pins.Snips)
-            layers.Add((snip.Handle, new CollageImage(snip.ScreenBounds, snip.Frame, null, snip.GetStrokePoints()), false));
+            layers.Add((snip.Handle, new CollageImage(snip.ScreenBounds, snip.Frame, null, snip.GetStrokePoints()) { Secure = snip.IsSecure }, false));
         foreach (var note in _pins.Notes)
             layers.Add((note.Handle, NoteItem(note.ToBoardNote(), WindowHelpers.GetScale(note.Handle)), false));
 
@@ -151,13 +151,13 @@ public sealed partial class BoardService
         double noteScale = Win32.GetDpiForSystem() / 96.0;
         return
         [
-            .. board.Snips.Select(s => new CollageImage(ToPixelRect(s.Bounds), null, store.ImagePath(id, s.Id), s.Strokes)),
+            .. board.Snips.Select(s => new CollageImage(ToPixelRect(s.Bounds), null, store.ImagePath(id, s.Id), s.Strokes) { Secure = s.Secure }),
             .. board.Notes.Select(n => NoteItem(n, noteScale)),
         ];
     }
 
     private static CollageNote NoteItem(BoardNote note, double dpiScale) =>
-        new(ToPixelRect(note.Bounds), note.ExportPath is { } path ? Path.GetFileName(path) : "Note", note.Text, dpiScale);
+        new(ToPixelRect(note.Bounds), note.ExportPath is { } path ? Path.GetFileName(path) : "Note", Core.Security.NoteSecrets.Mask(note.Text), dpiScale);
 
     private static PixelRect ToPixelRect(BoardRect r) => new(r.X, r.Y, r.Width, r.Height);
 

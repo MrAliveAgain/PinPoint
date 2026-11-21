@@ -108,15 +108,22 @@ public sealed class WindowPinService
     }
 
     /// <summary>Minimises (or restores) every pinned window without activating anything.</summary>
-    public void SetHidden(bool hidden)
+    public void SetHidden(bool hidden, Func<PinnedWindow, bool>? keepHidden = null)
     {
         foreach (var pin in _pins)
         {
-            if (pin.IsHidden == hidden) continue;
-            pin.IsHidden = hidden;
-            Win32.ShowWindow(pin.Handle, hidden ? Win32.SW_SHOWMINNOACTIVE : Win32.SW_SHOWNOACTIVATE);
-            if (!hidden) WindowStyler.RaiseTopmost(pin.Handle);
+            if (!hidden && keepHidden?.Invoke(pin) == true) continue; // hidden on its own: stays hidden
+            SetHidden(pin, hidden);
         }
+    }
+
+    /// <summary>Minimises (or restores) one pinned window without activating anything.</summary>
+    public void SetHidden(PinnedWindow pin, bool hidden)
+    {
+        if (pin.IsHidden == hidden) return;
+        pin.IsHidden = hidden;
+        Win32.ShowWindow(pin.Handle, hidden ? Win32.SW_SHOWMINNOACTIVE : Win32.SW_SHOWNOACTIVATE);
+        if (!hidden) WindowStyler.RaiseTopmost(pin.Handle);
     }
 
     /// <summary>

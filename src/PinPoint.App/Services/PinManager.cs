@@ -43,6 +43,7 @@ public sealed class PinManager : IDisposable
         _windows.Unpinned += pin =>
         {
             if (Items.OfType<WindowPinItem>().FirstOrDefault(i => i.Pin == pin) is { } item) Items.Remove(item);
+            _singleHiddenWindows.Remove(pin);
             OnStateChanged();
         };
         settings.Changed += (_, _) => _windows.HighlightColor = settings.HighlightColorRef;
@@ -73,7 +74,8 @@ public sealed class PinManager : IDisposable
     public bool IsHidden => _windowsHidden && _notesHidden && _snipsHidden;
 
     /// <summary>Anything hidden at all: every pin, one kind, or single pins. Hide all brings it back first.</summary>
-    public bool IsAnyHidden => _windowsHidden || _notesHidden || _snipsHidden || _singleHidden.Count > 0;
+    public bool IsAnyHidden => _windowsHidden || _notesHidden || _snipsHidden || _singleHidden.Count > 0
+        || _singleHiddenWindows.Any(_windows.Pins.Contains);
 
     // Each kind of pin is hidden on its own; "hide all" just hides all three. That way a new pin only brings
     // back its own kind (pinning a window or snipping something doesn't make hidden notes reappear).
@@ -202,6 +204,15 @@ public sealed class PinManager : IDisposable
 
     public void SetOpacity(PinnedWindow pin, double opacity) => _windows.SetOpacity(pin, opacity);
 
+    public void SetClickThrough(PinnedWindow pin, bool enabled)
+    {
+        _windows.SetClickThrough(pin, enabled);
+        OnStateChanged();
+    }
+
+    /// <summary>Something about a pin changed from outside (the Pins list): refresh toggles and rows.</summary>
+    public void NotifyChanged() => OnStateChanged();
+
     // ---- Snip pins ----------------------------------------------------------------------------
 
     public ImagePinWindow PinSnip(CapturedFrame frame)
@@ -227,7 +238,11 @@ public sealed class PinManager : IDisposable
     {
         window.Closed += (_, _) => OnSnipClosed(window);
         window.UserClosing += (_, _) => RememberClosed(window);
+        window.SecureChanged += (_, _) => SnipSecureChanged?.Invoke(this, window);
     }
+
+    /// <summary>A snip became secure or stopped being secure: its stored image has to be rewritten.</summary>
+    public event EventHandler<ImagePinWindow>? SnipSecureChanged;
 
     private void OnSnipClosed(ImagePinWindow window)
     {
@@ -310,6 +325,7 @@ public sealed class PinManager : IDisposable
         var spot = ScreenFit.BringOnScreen(new PixelRect(b.X, b.Y, b.Width, b.Height), WindowEnumerator.GetMonitors(), minVisible: 120);
         window.ShowAt(spot);
         window.RestoreBoardState(saved.ZoomStep, saved.Opacity, saved.Strokes, saved.Locked);
+        window.RestoreSecure(saved.Secure);
         if (AreSnipsHidden) window.SetHidden(true);
         Track(window);
         OnStateChanged();
@@ -354,7 +370,7 @@ public sealed class PinManager : IDisposable
     {
         var r = snip.ScreenBounds;
         var state = new Core.Boards.BoardSnip(snip.Id, new Core.Boards.BoardRect(r.X, r.Y, r.Width, r.Height),
-            snip.CurrentZoomStep, snip.PinOpacity, snip.GetStrokePoints()) { Locked = snip.IsLocked };
+            snip.CurrentZoomStep, snip.PinOpacity, snip.GetStrokePoints()) { Locked = snip.IsLocked, Secure = snip.IsSecure };
         RememberClose(new ClosedSnip(snip.Frame, state, snip.SavedPath), "Snip closed");
     }
 
@@ -742,7 +758,111 @@ public sealed class PinManager : IDisposable
         var shown = _singleHidden.ToList();
         _singleHidden.Clear();
         foreach (var surface in shown) surface.SetHidden(IsSurfaceHidden(surface));
+        var windows = _singleHiddenWindows.ToList();
+        _singleHiddenWindows.Clear();
+        foreach (var pin in windows.Where(_windows.Pins.Contains)) _windows.SetHidden(pin, _windowsHidden);
         OnStateChanged();
+    }
+
+    // ---- One pin at a time (the Pins list) -----------------------------------------------------
+
+    /// <summary>Pinned windows hidden one at a time (the Pins list's eye).</summary>
+    private readonly HashSet<PinnedWindow> _singleHiddenWindows = [];
+
+    public bool IsPinHidden(IPinSurface surface) => IsSurfaceHidden(surface);
+
+    public bool IsPinHidden(PinnedWindow pin) => pin.IsHidden;
+
+    /// <summary>
+    /// Hides or shows just this pin. Showing one whose whole kind is hidden (all notes, say) keeps the
+    /// others hidden, one by one, and brings only this one back.
+    /// </summary>
+    public void SetPinHidden(IPinSurface surface, bool hidden)
+    {
+        EndPeekNow();
+        if (hidden)
+        {
+            _singleHidden.Add(surface);
+            surface.SetHidden(true);
+        }
+        else
+        {
+            _singleHidden.Remove(surface);
+            if (IsSurfaceHidden(surface)) KeepOthersHidden(surface, null);
+            surface.SetHidden(false);
+            surface.RaiseTopmost();
+        }
+
+        OnStateChanged();
+    }
+
+    public void SetPinHidden(PinnedWindow pin, bool hidden)
+    {
+        EndPeekNow();
+        if (hidden) _singleHiddenWindows.Add(pin);
+        else
+        {
+            _singleHiddenWindows.Remove(pin);
+            if (_windowsHidden) KeepOthersHidden(null, pin);
+        }
+
+        _windows.SetHidden(pin, hidden);
+        OnStateChanged();
+    }
+
+    /// <summary>Turns "this kind is hidden" into "each of the others is hidden on its own", minus the one being shown.</summary>
+    private void KeepOthersHidden(IPinSurface? surface, PinnedWindow? window)
+    {
+        // Timers only hide with "Hide all", so showing one breaks up all three kinds.
+        bool all = surface is TimerPinWindow;
+        if (IsHidden)
+            foreach (var timer in _timers.Where(t => t != surface)) _singleHidden.Add(timer); // they hide with "Hide all" only
+
+        if ((all || surface is NotePinWindow) && _notesHidden)
+        {
+            foreach (var note in _notes.Where(n => n != surface)) _singleHidden.Add(note);
+            _notesHidden = false;
+        }
+
+        if ((all || surface is ImagePinWindow) && _snipsHidden)
+        {
+            foreach (var snip in _snips.Where(s => s != surface)) _singleHidden.Add(snip);
+            _snipsHidden = false;
+        }
+
+        if ((all || window is not null) && _windowsHidden)
+        {
+            foreach (var pin in _windows.Pins.Where(p => p != window)) _singleHiddenWindows.Add(pin);
+            _windowsHidden = false;
+        }
+    }
+
+    /// <summary>Shows a pin if hidden and lifts it above the other pins (the list's double-click).</summary>
+    public void BringToFront(IPinSurface surface)
+    {
+        if (IsSurfaceHidden(surface)) SetPinHidden(surface, false);
+        surface.RaiseTopmost();
+    }
+
+    public void BringToFront(PinnedWindow pin)
+    {
+        if (pin.IsHidden) SetPinHidden(pin, false);
+        WindowStyler.RaiseTopmost(pin.Handle);
+    }
+
+    /// <summary>
+    /// Moves a pin next to <paramref name="anchor"/> (the main window), on that screen, so a pin that's off
+    /// somewhere hard to reach comes to you. Undo puts it back.
+    /// </summary>
+    public void BringBeside(nint handle, PixelRect anchor)
+    {
+        var rect = PinLayouts.WindowRect(handle);
+        var (_, work) = WindowEnumerator.GetMonitorAt(anchor.X + anchor.Width / 2, anchor.Y + anchor.Height / 2);
+        int width = Math.Min(rect.Width, work.Width), height = Math.Min(rect.Height, work.Height);
+        var others = Surfaces.Where(s => s.Handle != handle && !IsSurfaceHidden(s)).Select(s => PinLayouts.WindowRect(s.Handle)).ToList();
+        var spot = NotePlacement.Beside(anchor, width, height, work, others, gap: 12);
+        PinLayouts.MoveWindow(handle, spot);
+        WindowStyler.RaiseTopmost(handle);
     }
 
     /// <summary>Re-opens a note from a board (it belongs to the board, not the notes folder).</summary>
@@ -957,7 +1077,7 @@ public sealed class PinManager : IDisposable
         _notesHidden = notes;
         _snipsHidden = snips;
 
-        if (windowsWere != windows) _windows.SetHidden(windows);
+        if (windowsWere != windows) _windows.SetHidden(windows, _singleHiddenWindows.Contains);
         // IsSurfaceHidden: a pin hidden on its own (hide pin under mouse) stays hidden when its kind comes back.
         if (notesWere != notes) foreach (var note in _notes) note.SetHidden(IsSurfaceHidden(note));
         if (snipsWere != snips) foreach (var snip in _snips) snip.SetHidden(IsSurfaceHidden(snip));

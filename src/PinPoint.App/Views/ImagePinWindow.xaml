@@ -26,7 +26,7 @@
         <!-- Opened from code on right-button release (not ContextFlyout), so right-hold + scroll can skip it. -->
         <FlyoutBase.AttachedFlyout>
             <MenuFlyout x:Name="Menu" ShouldConstrainToRootBounds="False" Opening="Menu_Opening">
-                <MenuFlyoutItem Text="Copy" Click="Copy_Click">
+                <MenuFlyoutItem x:Name="CopyItem" Text="Copy" Click="Copy_Click">
                     <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8C8;" /></MenuFlyoutItem.Icon>
                 </MenuFlyoutItem>
                 <MenuFlyoutItem x:Name="CopyTextItem" Text="Copy text" Click="CopyText_Click">
@@ -41,7 +41,7 @@
                 <MenuFlyoutItem x:Name="ClearDrawingItem" Text="Clear drawing" Click="ClearInk_Click">
                     <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE75C;" /></MenuFlyoutItem.Icon>
                 </MenuFlyoutItem>
-                <MenuFlyoutItem Text="Save as…" Click="SaveAs_Click">
+                <MenuFlyoutItem x:Name="SaveAsItem" Text="Save as…" Click="SaveAs_Click">
                     <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE792;" /></MenuFlyoutItem.Icon>
                 </MenuFlyoutItem>
                 <MenuFlyoutItem x:Name="ShowInFolderItem" Text="Show in folder" Click="ShowInFolder_Click">
@@ -63,6 +63,20 @@
                 </ToggleMenuFlyoutItem>
                 <MenuFlyoutItem x:Name="ActualSizeItem" Text="Actual size" Click="ResetZoom_Click">
                     <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE71E;" /></MenuFlyoutItem.Icon>
+                </MenuFlyoutItem>
+                <MenuFlyoutSeparator />
+                <!-- Secure: hidden until Windows Hello / your Windows password, stored encrypted. -->
+                <MenuFlyoutItem x:Name="SecureItem" Text="Secure snip" Click="Secure_Click">
+                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8D7;" /></MenuFlyoutItem.Icon>
+                </MenuFlyoutItem>
+                <MenuFlyoutItem x:Name="UnlockSecureItem" Text="Unlock" Click="UnlockSecure_Click">
+                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE785;" /></MenuFlyoutItem.Icon>
+                </MenuFlyoutItem>
+                <MenuFlyoutItem x:Name="LockSecureItem" Text="Lock now" Click="LockSecure_Click">
+                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8D7;" /></MenuFlyoutItem.Icon>
+                </MenuFlyoutItem>
+                <MenuFlyoutItem x:Name="StopSecuringItem" Text="Stop securing" Click="StopSecuring_Click">
+                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE785;" /></MenuFlyoutItem.Icon>
                 </MenuFlyoutItem>
                 <MenuFlyoutSeparator />
                 <MenuFlyoutItem Text="Close" Click="Close_Click" KeyboardAcceleratorTextOverride="Middle-click">
@@ -101,6 +115,18 @@
                                    PointerCaptureLost="TextCanvas_PointerCaptureLost"
                                    DoubleTapped="TextCanvas_DoubleTapped" />
         </Viewbox>
+
+        <!-- A secured snip while locked: nothing of the image shows until Windows says it's you. -->
+        <Grid x:Name="SecureOverlay" Visibility="Collapsed" Background="{ThemeResource SolidBackgroundFillColorSecondaryBrush}">
+            <Viewbox StretchDirection="DownOnly" Margin="8" MaxHeight="120">
+                <StackPanel Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <FontIcon Glyph="&#xE8D7;" FontSize="24" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <Button Content="Unlock" HorizontalAlignment="Center" Click="UnlockSecure_Click"
+                            Style="{StaticResource LiquidGlassAccentButtonStyle}"
+                            ToolTipService.ToolTip="Windows Hello (PIN, fingerprint or face) or your Windows password" />
+                </StackPanel>
+            </Viewbox>
+        </Grid>
 
         <!-- Hover chrome: accent outline + text-select toggle + close button. -->
         <Border x:Name="HoverOutline" IsHitTestVisible="False" Opacity="0"

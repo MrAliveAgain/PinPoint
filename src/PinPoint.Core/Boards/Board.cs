@@ -29,6 +29,9 @@ public sealed record BoardSnip(string Id, BoardRect Bounds, int ZoomStep, double
 {
     /// <summary>Locked in place: can't be dragged or resized until unlocked.</summary>
     public bool Locked { get; init; }
+
+    /// <summary>Secured: its image file is encrypted to the Windows account, and pictures show a lock instead.</summary>
+    public bool Secure { get; init; }
 }
 
 /// <summary>A note on a board. <paramref name="Bounds"/> is the whole note window.</summary>

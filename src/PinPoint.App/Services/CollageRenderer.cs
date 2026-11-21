@@ -21,7 +21,11 @@ public abstract record CollageItem(PixelRect Bounds);
 
 /// <summary>A snip with its drawing, or a frozen window. The picture is in memory or in a PNG file.</summary>
 public sealed record CollageImage(PixelRect Bounds, CapturedFrame? Frame, string? FilePath, IReadOnlyList<double[]> Strokes)
-    : CollageItem(Bounds);
+    : CollageItem(Bounds)
+{
+    /// <summary>A secured snip: drawn as a lock, never its picture (and its encrypted file is never read).</summary>
+    public bool Secure { get; init; }
+}
 
 /// <summary>A note, drawn the way its window looks. <paramref name="DpiScale"/> sizes its text as it was on screen.</summary>
 public sealed record CollageNote(PixelRect Bounds, string Title, string Text, double DpiScale) : CollageItem(Bounds);
@@ -43,12 +47,12 @@ public static class CollageRenderer
             var bitmaps = new Dictionary<CollageImage, CanvasBitmap>(ReferenceEqualityComparer.Instance);
             try
             {
-                foreach (var image in items.OfType<CollageImage>())
+                foreach (var image in items.OfType<CollageImage>().Where(i => !i.Secure))
                 {
                     if (await LoadAsync(device, image) is { } bitmap) bitmaps[image] = bitmap;
                 }
 
-                var drawable = items.Where(i => i is CollageNote || i is CollageImage image && bitmaps.ContainsKey(image)).ToList();
+                var drawable = items.Where(i => i is CollageNote || i is CollageImage { Secure: true } || i is CollageImage image && bitmaps.ContainsKey(image)).ToList();
                 int limit = device.MaximumBitmapSizeInPixels;
                 if (CollageLayout.Fit(drawable.Select(i => i.Bounds), margin, Math.Min(maxWidth, limit), Math.Min(maxHeight, limit)) is not { } layout)
                     return null;
@@ -98,7 +102,7 @@ public static class CollageRenderer
             var bitmaps = new Dictionary<CollageImage, CanvasBitmap>(ReferenceEqualityComparer.Instance);
             try
             {
-                if (item is CollageImage image)
+                if (item is CollageImage { Secure: false } image)
                 {
                     if (await LoadAsync(device, image) is not { } bitmap) return null;
                     bitmaps[image] = bitmap;
@@ -125,8 +129,24 @@ public static class CollageRenderer
 
     private static void DrawContent(CanvasDrawingSession ds, CollageItem item, Dictionary<CollageImage, CanvasBitmap> bitmaps, Rect rect, double scale, bool dark)
     {
-        if (item is CollageImage image) DrawImage(ds, bitmaps[image], image.Strokes, rect);
+        if (item is CollageImage { Secure: true }) DrawSecure(ds, rect, dark);
+        else if (item is CollageImage image) DrawImage(ds, bitmaps[image], image.Strokes, rect);
         else DrawNote(ds, (CollageNote)item, rect, scale, dark);
+    }
+
+    /// <summary>A secured snip: a plain panel with a lock, so nothing of it leaks into a picture.</summary>
+    private static void DrawSecure(CanvasDrawingSession ds, Rect rect, bool dark)
+    {
+        ds.FillRectangle(rect, dark ? Color.FromArgb(255, 43, 43, 43) : Color.FromArgb(255, 238, 238, 238));
+        float size = (float)Math.Clamp(Math.Min(rect.Width, rect.Height) * 0.3, 8, 64);
+        using var icon = new CanvasTextFormat
+        {
+            FontFamily = "Segoe Fluent Icons",
+            FontSize = size,
+            HorizontalAlignment = CanvasHorizontalAlignment.Center,
+            VerticalAlignment = CanvasVerticalAlignment.Center,
+        };
+        ds.DrawText("\uE8D7", rect, dark ? Color.FromArgb(160, 255, 255, 255) : Color.FromArgb(140, 0, 0, 0), icon);
     }
 
     private static async Task<byte[]> ToPngAsync(CanvasRenderTarget target)

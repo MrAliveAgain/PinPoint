@@ -426,6 +426,7 @@ public sealed partial class ImagePinWindow : Window, IPinSurface
         Opacity80.IsChecked = _opacity is > 0.7 and <= 0.9;
         Opacity60.IsChecked = _opacity is > 0.5 and <= 0.7;
         Opacity40.IsChecked = _opacity <= 0.5;
+        UpdateSecureMenu();
     }
 
     private async void Copy_Click(object sender, RoutedEventArgs e) => await CopyAsync();
@@ -438,6 +439,7 @@ public sealed partial class ImagePinWindow : Window, IPinSurface
 
     private async Task CopyAsync()
     {
+        if (IsShut) return;
         await _storage.CopyToClipboardAsync(Frame);
         ShowBadge("Copied");
     }
@@ -446,6 +448,7 @@ public sealed partial class ImagePinWindow : Window, IPinSurface
     {
         try
         {
+            if (IsShut) return;
             var picker = new FileSavePicker { SuggestedFileName = SnipStorage.CreateFileName() };
             picker.FileTypeChoices.Add("PNG image", [".png"]);
             WinRT.Interop.InitializeWithWindow.Initialize(picker, _hwnd);

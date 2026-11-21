@@ -31,5 +31,5 @@ public sealed class PinnedWindow
 
     internal bool WasTransparent { get; init; }
 
-    internal bool IsHidden { get; set; }
+    public bool IsHidden { get; internal set; }
 }

@@ -71,6 +71,38 @@ public sealed class SnipStorage(SettingsService settings)
     }
 
     /// <summary>Must be called from the UI thread (the clipboard is STA-bound).</summary>
+    /// <summary>
+    /// Copies a secret the way password managers do: kept out of clipboard history and cloud sync, and
+    /// cleared after <paramref name="clearAfter"/> unless something else has been copied since.
+    /// </summary>
+    public static void CopySecretToClipboard(string secret, TimeSpan clearAfter)
+    {
+        try
+        {
+            var package = new DataPackage { RequestedOperation = DataPackageOperation.Copy };
+            package.SetText(secret);
+            Clipboard.SetContentWithOptions(package, new ClipboardContentOptions { IsAllowedInHistory = false, IsRoamable = false });
+
+            var dispatcher = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
+            _ = Task.Delay(clearAfter).ContinueWith(_ => dispatcher?.TryEnqueue(async () =>
+            {
+                try
+                {
+                    var content = Clipboard.GetContent();
+                    if (content.Contains(StandardDataFormats.Text) && await content.GetTextAsync() == secret) Clipboard.Clear();
+                }
+                catch (Exception ex)
+                {
+                    Log.Warn($"Could not clear a copied secret: {ex.Message}");
+                }
+            }), TaskScheduler.Default);
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Could not copy a secret to the clipboard", ex);
+        }
+    }
+
     public static void CopyTextToClipboard(string text)
     {
         try
@@ -106,8 +138,9 @@ public sealed class SnipStorage(SettingsService settings)
     /// <summary>Loads an image file as an opaque frame (boards, OCR self-test). Position is (0, 0).</summary>
     public static async Task<CapturedFrame> LoadPngAsync(string path)
     {
-        var file = await Windows.Storage.StorageFile.GetFileFromPathAsync(Path.GetFullPath(path));
-        using var stream = await file.OpenAsync(Windows.Storage.FileAccessMode.Read);
+        // Secured snips are stored encrypted to the Windows account; plain PNGs pass straight through.
+        byte[] bytes = Core.Security.SecretVault.UnprotectFile(await File.ReadAllBytesAsync(path));
+        using var stream = new MemoryStream(bytes).AsRandomAccessStream();
         var decoder = await BitmapDecoder.CreateAsync(stream);
         using var bitmap = await decoder.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Ignore);
 

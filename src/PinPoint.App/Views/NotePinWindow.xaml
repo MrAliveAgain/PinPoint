@@ -51,6 +51,29 @@
                         <MenuFlyoutItem.Icon><FontIcon Glyph="&#xED1A;" /></MenuFlyoutItem.Icon>
                     </MenuFlyoutItem>
                     <MenuFlyoutSeparator />
+                    <!-- Secrets: encrypted to your Windows account; showing them asks for Windows Hello or your password. -->
+                    <MenuFlyoutItem x:Name="MakeSecretItem" Text="Make selected text secret" Click="MakeSecret_Click">
+                        <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE72E;" /></MenuFlyoutItem.Icon>
+                    </MenuFlyoutItem>
+                    <MenuFlyoutItem x:Name="CopySecretItem" Text="Copy secret" Click="CopySecret_Click">
+                        <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8C8;" /></MenuFlyoutItem.Icon>
+                    </MenuFlyoutItem>
+                    <MenuFlyoutItem x:Name="ShowSecretsItem" Text="Show secrets" Click="ShowSecrets_Click">
+                        <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE7B3;" /></MenuFlyoutItem.Icon>
+                    </MenuFlyoutItem>
+                    <MenuFlyoutItem x:Name="LockNoteItem" Text="Secure note" Click="LockNote_Click">
+                        <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE72E;" /></MenuFlyoutItem.Icon>
+                    </MenuFlyoutItem>
+                    <MenuFlyoutItem x:Name="UnlockNoteItem" Text="Unlock note" Click="UnlockNote_Click">
+                        <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE785;" /></MenuFlyoutItem.Icon>
+                    </MenuFlyoutItem>
+                    <MenuFlyoutItem x:Name="LockNowItem" Text="Lock now" Click="LockNote_Click">
+                        <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE72E;" /></MenuFlyoutItem.Icon>
+                    </MenuFlyoutItem>
+                    <MenuFlyoutItem x:Name="RemoveLockItem" Text="Stop securing" Click="RemoveLock_Click">
+                        <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE785;" /></MenuFlyoutItem.Icon>
+                    </MenuFlyoutItem>
+                    <MenuFlyoutSeparator />
                     <MenuFlyoutItem Text="Save as .txt…" Click="SaveAsMenu_Click">
                         <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE74E;" /></MenuFlyoutItem.Icon>
                     </MenuFlyoutItem>
@@ -71,6 +94,11 @@
             </StackPanel>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Button x:Name="LockButton" Click="LockButton_Click" Visibility="Collapsed"
+                        Width="34" Height="28" Padding="0" CornerRadius="0" IsTabStop="False" AllowFocusOnInteraction="False"
+                        Background="Transparent" BorderThickness="0">
+                    <FontIcon x:Name="LockButtonIcon" Glyph="&#xE72E;" FontSize="11" />
+                </Button>
                 <Button x:Name="NewNoteButton" Click="NewNoteButton_Click"
                         Width="34" Height="28" Padding="0" CornerRadius="0" IsTabStop="False" AllowFocusOnInteraction="False"
                         Background="Transparent" BorderThickness="0"
@@ -116,5 +144,15 @@
                 <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="Transparent" />
             </TextBox.Resources>
         </TextBox>
+
+        <!-- A locked note while shut: nothing readable here until Windows says it's you. -->
+        <StackPanel x:Name="LockPanel" Grid.Row="1" Visibility="Collapsed" Spacing="10"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+            <FontIcon Glyph="&#xE72E;" FontSize="26" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            <TextBlock Text="Locked note" HorizontalAlignment="Center" Style="{StaticResource BodyStrongTextBlockStyle}" />
+            <Button Content="Unlock" HorizontalAlignment="Center" Click="UnlockPanelButton_Click"
+                    Style="{StaticResource LiquidGlassAccentButtonStyle}"
+                    ToolTipService.ToolTip="Windows Hello (PIN, fingerprint or face) or your Windows password" />
+        </StackPanel>
     </Grid>
 </Window>

@@ -4,6 +4,8 @@ using Microsoft.UI.Xaml.Controls;
 using PinPoint.Commands;
 using PinPoint.Core.Windows;
 using PinPoint.ViewModels;
+using PinPoint.Views;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Windows.ApplicationModel.DataTransfer;
 
 namespace PinPoint.Views;
@@ -62,6 +64,7 @@ public sealed partial class PinsPage : Page
     private void Refresh()
     {
         var pins = _host.Pins;
+        foreach (var item in pins.Items) item.Refresh(); // eyes, locks and toggles follow the pins
         EmptyState.Visibility = pins.HasPins ? Visibility.Collapsed : Visibility.Visible;
         PinList.Visibility = pins.HasPins ? Visibility.Visible : Visibility.Collapsed;
         MultiSelectHint.Visibility = pins.Items.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
@@ -281,5 +284,78 @@ public sealed partial class PinsPage : Page
     private void CopyText_Click(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement { DataContext: PinItem item }) item.CopyText();
+    }
+
+    // ---- A pin's row: everything without hunting for the pin on screen ------------------------
+
+    private void HidePin_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: PinItem item }) item.ToggleHidden();
+    }
+
+    private void Row_DoubleTapped(object sender, Microsoft.UI.Xaml.Input.DoubleTappedRoutedEventArgs e)
+    {
+        if (e.OriginalSource is DependencyObject source && IsInsideControl(source)) return; // slider or button
+        if (sender is FrameworkElement { DataContext: PinItem item }) item.BringToFront();
+    }
+
+    private void Row_RightTapped(object sender, Microsoft.UI.Xaml.Input.RightTappedRoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: PinItem item } row) return;
+        e.Handled = true;
+        ShowPinMenu(item, row, e.GetPosition(row));
+    }
+
+    private void More_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: PinItem item } button) ShowPinMenu(item, button, null);
+    }
+
+    private void ShowPinMenu(PinItem item, FrameworkElement target, Windows.Foundation.Point? at)
+    {
+        var menu = new MenuFlyout();
+        AddAction(menu, item.IsPinHidden ? new PinAction("Show", "\uE7B3", item.ToggleHidden) : new PinAction("Hide", "\uED1A", item.ToggleHidden));
+        AddAction(menu, new PinAction("Bring to front", "\uE74A", item.BringToFront));
+        AddAction(menu, new PinAction("Move next to this window", "\uE8A7", () => BringHere(item)));
+        var actions = item.Actions.ToList();
+        if (actions.Count > 0) menu.Items.Add(new MenuFlyoutSeparator());
+        foreach (var action in actions) AddAction(menu, action);
+        menu.Items.Add(new MenuFlyoutSeparator());
+        AddAction(menu, new PinAction(item.RemoveLabel, "\uE711", item.Remove));
+
+        if (at is { } point) menu.ShowAt(target, point);
+        else menu.ShowAt(target);
+    }
+
+    private static void AddAction(MenuFlyout menu, PinAction action)
+    {
+        if (action.Separator)
+        {
+            menu.Items.Add(new MenuFlyoutSeparator());
+            return;
+        }
+
+        MenuFlyoutItem entry = action.Checked is { } isChecked
+            ? new ToggleMenuFlyoutItem { IsChecked = isChecked }
+            : new MenuFlyoutItem();
+        entry.Text = action.Label;
+        entry.Icon = new FontIcon { Glyph = action.Glyph };
+        entry.Click += (_, _) => action.Run();
+        menu.Items.Add(entry);
+    }
+
+    /// <summary>Moves the pin beside this window (and shows it), for a pin that's somewhere hard to reach.</summary>
+    private void BringHere(PinItem item)
+    {
+        nint main = Microsoft.UI.Win32Interop.GetWindowFromWindowId(XamlRoot.ContentIslandEnvironment.AppWindowId);
+        item.BringToFront();
+        _host.Pins.BringBeside(item.Handle, PinLayouts.WindowRect(main));
+    }
+
+    private static bool IsInsideControl(DependencyObject source)
+    {
+        for (var node = source; node is not null and not ListViewItem; node = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(node))
+            if (node is ButtonBase or Slider) return true;
+        return false;
     }
 }

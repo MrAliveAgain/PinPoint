@@ -37,6 +37,7 @@ public sealed partial class BoardService
         _autosave = dispatcher.CreateTimer();
         _autosave.Interval = AutosaveInterval;
         _autosave.Tick += (_, _) => SaveIfChanged();
+        _pins.SnipSecureChanged += OnSnipSecureChanged;
         // Started by RestoreLastAsync, once the last session is back on screen.
     }
 
@@ -292,13 +293,16 @@ public sealed partial class BoardService
     }
 
     /// <summary>Encodes new snip images and writes everything, off the UI thread. False if it failed.</summary>
-    private Task<bool> WriteSnapshotAsync(BoardStore store, string id, Board board, List<(string SnipId, CapturedFrame Frame)> images) =>
+    private Task<bool> WriteSnapshotAsync(BoardStore store, string id, Board board, List<(string SnipId, CapturedFrame Frame, bool Secure)> images) =>
         Task.Run(async () =>
         {
             try
             {
-                foreach (var (snipId, frame) in images)
-                    store.SaveImage(id, snipId, await SnipStorage.EncodePngAsync(frame));
+                foreach (var (snipId, frame, secure) in images)
+                {
+                    byte[] png = await SnipStorage.EncodePngAsync(frame);
+                    store.SaveImage(id, snipId, secure ? Core.Security.SecretVault.ProtectFile(png) : png);
+                }
                 store.Save(id, board);
                 return true;
             }
@@ -311,8 +315,29 @@ public sealed partial class BoardService
         });
 
     /// <summary>Snips whose image isn't in the folder yet (images never change once written).</summary>
-    private List<(string, CapturedFrame)> NewImages(BoardStore store, string id) =>
-        [.. _pins.Snips.Where(s => !File.Exists(store.ImagePath(id, s.Id))).Select(s => (s.Id, s.Frame))];
+    private List<(string, CapturedFrame, bool)> NewImages(BoardStore store, string id) =>
+        [.. _pins.Snips.Where(s => !File.Exists(store.ImagePath(id, s.Id))).Select(s => (s.Id, s.Frame, s.IsSecure))];
+
+    /// <summary>
+    /// A snip was secured (or not): drop its stored image so the next save writes it again, encrypted or plain.
+    /// Its old board picture goes too, since it showed the snip.
+    /// </summary>
+    private void OnSnipSecureChanged(object? sender, Views.ImagePinWindow snip)
+    {
+        var (store, id, _) = CurrentId is { } open ? (_store, open, (Board?)null) : (_session, SessionId, null);
+        try
+        {
+            _writing.GetAwaiter().GetResult(); // never race the writer for the file
+            File.Delete(store.ImagePath(id, snip.Id));
+            File.Delete(store.ThumbnailPath(id));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Log.Warn($"Could not rewrite a secured snip's image: {ex.Message}");
+        }
+
+        _lastSavedJson = null; // save on the next tick
+    }
 
     /// <summary>The pinned snips and notes as board data (must run on the UI thread).</summary>
     private Board Snapshot(string name)
@@ -332,6 +357,7 @@ public sealed partial class BoardService
                 return new BoardSnip(s.Id, new BoardRect(r.X, r.Y, r.Width, r.Height), s.CurrentZoomStep, s.PinOpacity, s.GetStrokePoints())
                 {
                     Locked = s.IsLocked,
+                    Secure = s.IsSecure,
                 };
             }),
         ],

@@ -209,14 +209,18 @@ public sealed partial class TimerPinWindow : Window, IPinSurface
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    private void Start_Click(object sender, RoutedEventArgs e)
+    private void Start_Click(object sender, RoutedEventArgs e) => StartPause();
+
+    private void Reset_Click(object sender, RoutedEventArgs e) => ResetTimer();
+
+    public void StartPause()
     {
         StopAlarm();
         _timer.Toggle();
         UpdateAll();
     }
 
-    private void Reset_Click(object sender, RoutedEventArgs e)
+    public void ResetTimer()
     {
         StopAlarm();
         _timer.Reset();

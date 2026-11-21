@@ -57,7 +57,7 @@ public sealed partial class ImagePinWindow
 
         _text = text;
         BuildWordBoxes();
-        TextModeButton.Visibility = Visibility.Visible;
+        if (!IsShut) TextModeButton.Visibility = Visibility.Visible;
         Changed?.Invoke(this, EventArgs.Empty); // lets the Pins list offer "Copy text"
         ShowTextHintIfNeeded();
     }

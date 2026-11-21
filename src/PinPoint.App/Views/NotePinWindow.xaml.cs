@@ -57,7 +57,7 @@ public sealed partial class NotePinWindow : Window, IPinSurface
         _saveTimer.IsRepeating = false;
         _saveTimer.Interval = TimeSpan.FromMilliseconds(500);
         _saveTimer.Tick += (_, _) => QueueTextSave();
-        Editor.Text = note.Text;
+        LoadText(note.Text);
 
         _layoutTimer = DispatcherQueue.CreateTimer();
         _layoutTimer.IsRepeating = false;
@@ -92,8 +92,6 @@ public sealed partial class NotePinWindow : Window, IPinSurface
     public event EventHandler? Changed;
 
     public string Id { get; }
-
-    public string Text => Editor.Text;
 
     public nint Handle => _hwnd;
 
@@ -247,8 +245,9 @@ public sealed partial class NotePinWindow : Window, IPinSurface
         _saveTimer.Stop();
         _layoutTimer.Stop();
         _headerTimer.Stop();
+        _relockTimer?.Stop();
         _pendingSave.GetAwaiter().GetResult();
-        _store?.SaveText(Id, Editor.Text);
+        _store?.SaveText(Id, StoredText);
         _store?.Close(Id);
         Close();
     }
@@ -259,7 +258,9 @@ public sealed partial class NotePinWindow : Window, IPinSurface
         _saveTimer.Stop();
         _layoutTimer.Stop();
         _headerTimer.Stop();
-        if (string.IsNullOrWhiteSpace(Editor.Text))
+        _relockTimer?.Stop();
+        TrackEdit();
+        if (IsEmpty)
         {
             _pendingSave.GetAwaiter().GetResult();
             _store?.SaveText(Id, string.Empty);
@@ -276,13 +277,19 @@ public sealed partial class NotePinWindow : Window, IPinSurface
 
     // ---- Saving ------------------------------------------------------------------------------
 
-    private void Editor_TextChanged(object sender, TextChangedEventArgs e) => RestartTimer(_saveTimer);
+    private void Editor_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_revealed || IsShut || Editor.Text == _secrets.Display) return; // shown secrets or a shut note: nothing typed
+        _secrets.Edit(Editor.Text);
+        RestartTimer(_saveTimer);
+    }
 
     private void QueueTextSave()
     {
         // Capture XAML state here; serialize disk writes away from the input thread.
         var store = _store;
-        string text = Editor.Text;
+        TrackEdit();
+        string text = StoredText;
         Task previous = _pendingSave;
         _pendingSave = Task.Run(async () =>
         {
@@ -295,7 +302,8 @@ public sealed partial class NotePinWindow : Window, IPinSurface
     private void SaveText()
     {
         _pendingSave.GetAwaiter().GetResult();
-        _store?.SaveText(Id, Editor.Text);
+        TrackEdit();
+        _store?.SaveText(Id, StoredText);
         Changed?.Invoke(this, EventArgs.Empty); // title in the Pins list follows the first line
     }
 
@@ -330,7 +338,8 @@ public sealed partial class NotePinWindow : Window, IPinSurface
         _saveTimer.Stop();
         _layoutTimer.Stop();
         _pendingSave.GetAwaiter().GetResult();
-        _store.SaveText(Id, Editor.Text);
+        TrackEdit();
+        _store.SaveText(Id, StoredText);
         _store.Close(Id);
         _store = null;
     }
@@ -339,7 +348,8 @@ public sealed partial class NotePinWindow : Window, IPinSurface
     {
         var pos = AppWindow.Position;
         var size = AppWindow.Size;
-        return new Core.Boards.BoardNote(Id, Editor.Text, new Core.Boards.BoardRect(pos.X, pos.Y, size.Width, size.Height), _opacity)
+        TrackEdit();
+        return new Core.Boards.BoardNote(Id, StoredText, new Core.Boards.BoardRect(pos.X, pos.Y, size.Width, size.Height), _opacity)
         {
             ExportPath = _exportPath,
         };
@@ -367,6 +377,12 @@ public sealed partial class NotePinWindow : Window, IPinSurface
     /// </summary>
     private async Task SaveToFileAsync(bool askForPlace)
     {
+        if (IsShut)
+        {
+            FlashHeader("Unlock the note first");
+            return;
+        }
+
         try
         {
             string? path = askForPlace || _exportPath is null || !Directory.Exists(Path.GetDirectoryName(_exportPath))
@@ -374,7 +390,9 @@ public sealed partial class NotePinWindow : Window, IPinSurface
                 : _exportPath;
             if (path is null) return; // cancelled
 
-            await File.WriteAllTextAsync(path, Editor.Text);
+            // A .txt is outside PinPoint's protection, so secrets go in as 🔐 (a shut note can't be saved at all).
+            TrackEdit();
+            await File.WriteAllTextAsync(path, _secrets.Display);
             _exportPath = path;
             SaveLayout();
             Changed?.Invoke(this, EventArgs.Empty);
@@ -405,7 +423,7 @@ public sealed partial class NotePinWindow : Window, IPinSurface
     /// <summary>The note's first line, made safe for a file name (like Notepad's untitled → first line).</summary>
     private string SuggestedName()
     {
-        string first = Editor.Text.Split('\r', '\n').FirstOrDefault(l => l.Trim().Length > 0)?.Trim() ?? string.Empty;
+        string first = TitleText.Replace(Core.Security.NoteSecrets.Marker, string.Empty).Split('\r', '\n').FirstOrDefault(l => l.Trim().Length > 0)?.Trim() ?? string.Empty;
         string safe = string.Concat(first.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? ' ' : c)).Trim();
         return safe.Length == 0 ? "Note" : safe.Length > 50 ? safe[..50].TrimEnd() : safe;
     }
@@ -474,6 +492,7 @@ public sealed partial class NotePinWindow : Window, IPinSurface
         foreach (var item in new[] { Opacity100, Opacity80, Opacity60, Opacity40, Opacity20 })
             item.IsChecked = Math.Abs(double.Parse((string)item.Tag, System.Globalization.CultureInfo.InvariantCulture) - _opacity) < 0.01;
         ClickThroughAllItem.IsChecked = IsAllClickThrough?.Invoke() ?? false;
+        UpdateSecretMenuItems();
     }
 
     private void Opacity_Click(object sender, RoutedEventArgs e)

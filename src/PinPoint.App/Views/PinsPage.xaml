@@ -167,7 +167,10 @@
                 </ListView.ItemContainerStyle>
                 <ListView.ItemTemplate>
                     <DataTemplate x:DataType="vm:PinItem">
-                        <Border Style="{StaticResource CardStyle}" Padding="10,8" MinHeight="0">
+                        <!-- Double-click: bring it to the front. Right-click: everything it can do. -->
+                        <Border Style="{StaticResource CardStyle}" Padding="10,8" MinHeight="0"
+                                Opacity="{x:Bind RowOpacity, Mode=OneWay}"
+                                DoubleTapped="Row_DoubleTapped" RightTapped="Row_RightTapped">
                             <Grid ColumnSpacing="14">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
@@ -181,8 +184,8 @@
                                         BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                                         Background="{ThemeResource ControlFillColorSecondaryBrush}">
                                     <Grid>
-                                        <FontIcon Glyph="{x:Bind Glyph}" FontSize="18" Opacity="0.8" Visibility="{x:Bind IsGlyphVisible}" />
-                                        <Image Source="{x:Bind Thumbnail}" Stretch="UniformToFill" />
+                                        <FontIcon Glyph="{x:Bind Glyph, Mode=OneWay}" FontSize="18" Opacity="0.8" Visibility="{x:Bind IsGlyphVisible, Mode=OneWay}" />
+                                        <Image Source="{x:Bind Thumbnail, Mode=OneWay}" Stretch="UniformToFill" />
                                     </Grid>
                                 </Border>
 
@@ -201,10 +204,18 @@
 
                                 <!-- Row actions: quiet icon buttons, so the slider and the picture lead. -->
                                 <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                                    <Button Click="HidePin_Click" Style="{StaticResource SubtleButtonStyle}" Padding="9,8"
+                                            ToolTipService.ToolTip="{x:Bind HideTip, Mode=OneWay}">
+                                        <FontIcon Glyph="{x:Bind HideGlyph, Mode=OneWay}" FontSize="15" />
+                                    </Button>
                                     <Button Click="CopyText_Click" Visibility="{x:Bind CanCopyText, Mode=OneWay}"
                                             Style="{StaticResource SubtleButtonStyle}" Padding="9,8"
                                             ToolTipService.ToolTip="Copy all the text in this snip">
                                         <FontIcon Glyph="&#xE8D2;" FontSize="15" />
+                                    </Button>
+                                    <Button Click="More_Click" Style="{StaticResource SubtleButtonStyle}" Padding="9,8"
+                                            ToolTipService.ToolTip="More: bring it here, copy, save, secure…">
+                                        <FontIcon Glyph="&#xE712;" FontSize="15" />
                                     </Button>
                                     <Button Click="Remove_Click" Style="{StaticResource SubtleButtonStyle}" Padding="9,8"
                                             ToolTipService.ToolTip="{x:Bind RemoveLabel}">
