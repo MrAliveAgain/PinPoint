@@ -51,6 +51,7 @@ public partial class App : Application
                 e.Data is Windows.ApplicationModel.Activation.ILaunchActivatedEventArgs launch ? launch.Arguments ?? string.Empty : string.Empty;
             string[] parts = arguments.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             bool exit = parts.Contains("--exit", StringComparer.OrdinalIgnoreCase);
+            bool settings = parts.Contains("--settings", StringComparer.OrdinalIgnoreCase); // straight to the Settings page
             int run = Array.FindIndex(parts, p => p.Equals("--run", StringComparison.OrdinalIgnoreCase));
             string? command = run >= 0 && run + 1 < parts.Length ? parts[run + 1].Trim('"') : null;
 
@@ -58,7 +59,7 @@ public partial class App : Application
             {
                 if (exit) _host.Exit();
                 else if (command is not null) _host.RunCommand(command);
-                else _host.ShowManager();
+                else _host.ShowManager(settings ? Views.ManagerWindow.SettingsPageTag : null);
             });
         };
 

@@ -64,6 +64,7 @@ tools/make-icon.ps1   regenerates the app icon
 ```bash
 PinPoint.exe --run peekPins     # run any command by id (see CommandIds in AppHost)
 PinPoint.exe --exit             # quit the running copy cleanly
+PinPoint.exe --settings         # open the Settings page
 PinPoint.exe --background       # start in the tray without opening the main window
 PinPoint.exe --show-quick-slots # start with the quick slots showing
 PinPoint.exe --shot out.png x y w h  # HDR-correct screenshot of a screen area, then exit

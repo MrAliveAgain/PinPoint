@@ -60,7 +60,8 @@ public sealed partial class SettingsPage : Page
                 .FirstOrDefault(i => (string)i.Tag == settings.GleamIntensity.ToString(System.Globalization.CultureInfo.InvariantCulture));
             MinimizeToTrayToggle.IsOn = settings.MinimizeToTray;
             StartupToggle.IsOn = StartupRegistration.IsEnabled;
-            FolderCard.Description = _host.Settings.SnipFolder;
+            FolderText.Text = _host.Settings.SnipFolder;
+            FolderRow.Visibility = settings.SaveSnips ? Visibility.Visible : Visibility.Collapsed;
             ShowSaveAsFolder();
             AboutCard.Description = $"Version {typeof(App).Assembly.GetName().Version?.ToString(3)} · Pin windows and snips on top of anything.";
 
@@ -166,7 +167,11 @@ public sealed partial class SettingsPage : Page
 
     // ---- Toggles -----------------------------------------------------------------------------
 
-    private void SaveSnips_Toggled(object sender, RoutedEventArgs e) => Set(s => s.SaveSnips = SaveSnipsToggle.IsOn);
+    private void SaveSnips_Toggled(object sender, RoutedEventArgs e)
+    {
+        FolderRow.Visibility = SaveSnipsToggle.IsOn ? Visibility.Visible : Visibility.Collapsed;
+        Set(s => s.SaveSnips = SaveSnipsToggle.IsOn);
+    }
 
     private void Clipboard_Toggled(object sender, RoutedEventArgs e) => Set(s => s.CopySnipsToClipboard = ClipboardToggle.IsOn);
 
@@ -221,7 +226,7 @@ public sealed partial class SettingsPage : Page
         {
             if (await PickFolderAsync() is not { } folder) return;
             _host.Settings.Update(s => s.SnipFolder = folder);
-            FolderCard.Description = folder;
+            FolderText.Text = folder;
         }
         catch (Exception ex)
         {
@@ -230,6 +235,10 @@ public sealed partial class SettingsPage : Page
     }
 
     private void OpenFolder_Click(object sender, RoutedEventArgs e) => _host.Storage.OpenFolder();
+
+    private void ChangeFolderLink_Click(Microsoft.UI.Xaml.Documents.Hyperlink sender, Microsoft.UI.Xaml.Documents.HyperlinkClickEventArgs e) => ChangeFolder_Click(sender, new RoutedEventArgs());
+
+    private void ChangeSaveAsFolderLink_Click(Microsoft.UI.Xaml.Documents.Hyperlink sender, Microsoft.UI.Xaml.Documents.HyperlinkClickEventArgs e) => ChangeSaveAsFolder_Click(sender, new RoutedEventArgs());
 
     private Task<string?> PickFolderAsync() =>
         Helpers.FileDialogs.PickFolderAsync(Win32Interop.GetWindowFromWindowId(XamlRoot.ContentIslandEnvironment.AppWindowId));
@@ -258,7 +267,7 @@ public sealed partial class SettingsPage : Page
     private void ShowSaveAsFolder()
     {
         string? folder = _host.Settings.Current.SaveAsFolder;
-        SaveAsFolderCard.Description = string.IsNullOrEmpty(folder) ? "Wherever you saved last time" : folder;
+        SaveAsFolderText.Text = string.IsNullOrEmpty(folder) ? "Wherever you saved last time" : folder;
         ResetSaveAsFolderButton.Visibility = string.IsNullOrEmpty(folder) ? Visibility.Collapsed : Visibility.Visible;
     }
 

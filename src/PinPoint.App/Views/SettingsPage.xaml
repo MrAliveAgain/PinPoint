@@ -9,31 +9,52 @@
         <StackPanel MaxWidth="1000" Padding="36,8,36,36" Spacing="4">
             <TextBlock Text="Settings" Style="{StaticResource TitleTextBlockStyle}" Margin="0,0,0,4" />
 
-            <!-- Shortcuts: one card per registered command, built in code. -->
-            <TextBlock Text="Shortcuts" Style="{StaticResource SectionHeaderStyle}" />
-            <InfoBar x:Name="HotkeyWarning" Severity="Warning" IsClosable="False" IsOpen="False"
-                     Title="Some shortcuts are taken"
-                     Message="Another app is already using them. Pick a different combination." />
-            <StackPanel x:Name="ShortcutCards" Spacing="4" />
 
             <TextBlock Text="Snips" Style="{StaticResource SectionHeaderStyle}" />
-            <controls:SettingsCard Glyph="&#xE74E;" Header="Save snips automatically"
-                                   Description="Every snip is also saved as a PNG, so you never lose a guide.">
-                <ToggleSwitch x:Name="SaveSnipsToggle" OnContent="" OffContent="" MinWidth="0" Toggled="SaveSnips_Toggled" />
-            </controls:SettingsCard>
-            <controls:SettingsCard x:Name="FolderCard" Glyph="&#xE8B7;" Header="Snips folder">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Button Content="Change…" Click="ChangeFolder_Click" />
-                    <Button Content="Open" Click="OpenFolder_Click" />
-                </StackPanel>
-            </controls:SettingsCard>
-            <controls:SettingsCard x:Name="SaveAsFolderCard" Glyph="&#xE792;" Header="Save as… opens in">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Button Content="Change…" Click="ChangeSaveAsFolder_Click" />
-                    <Button x:Name="ResetSaveAsFolderButton" Content="Reset" Click="ResetSaveAsFolder_Click"
-                            ToolTipService.ToolTip="Go back to opening wherever you saved last time" />
-                </StackPanel>
-            </controls:SettingsCard>
+            <!-- Like Snipping Tool: the toggle, and right under it where they go (Change / Open folder). -->
+            <StackPanel Spacing="1">
+                <controls:SettingsCard Glyph="&#xE74E;" Header="Automatically save snips and screenshots"
+                                       Description="Every snip, quick shot and series is also saved as a PNG, so you never lose a guide.">
+                    <ToggleSwitch x:Name="SaveSnipsToggle" MinWidth="0" Toggled="SaveSnips_Toggled" />
+                </controls:SettingsCard>
+                <Border x:Name="FolderRow" Style="{StaticResource CardStyle}" Padding="58,12,16,12">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center" Spacing="1">
+                            <TextBlock Text="Saved to" />
+                            <TextBlock TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}">
+                                <Run x:Name="FolderText" /><Run Text="  " /><Hyperlink Click="ChangeFolderLink_Click">Change</Hyperlink>
+                            </TextBlock>
+                        </StackPanel>
+                        <Button Grid.Column="1" Content="Open folder" Click="OpenFolder_Click" VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+            </StackPanel>
+
+            <!-- Save as…: where the dialog opens. -->
+            <Border Style="{StaticResource CardStyle}" Padding="16,12">
+                <Grid ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon Glyph="&#xE792;" FontSize="20" Margin="4,0,6,0" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                        <TextBlock Text="Save as… opens in" />
+                        <TextBlock TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}">
+                            <Run x:Name="SaveAsFolderText" /><Run Text="  " /><Hyperlink Click="ChangeSaveAsFolderLink_Click">Change</Hyperlink>
+                        </TextBlock>
+                    </StackPanel>
+                    <Button x:Name="ResetSaveAsFolderButton" Grid.Column="2" Content="Reset" Click="ResetSaveAsFolder_Click"
+                            VerticalAlignment="Center" ToolTipService.ToolTip="Go back to opening wherever you saved last time" />
+                </Grid>
+            </Border>
             <controls:SettingsCard Glyph="&#xE8C8;" Header="Copy snips to the clipboard"
                                    Description="Paste a snip straight into Discord, notes, anywhere.">
                 <ToggleSwitch x:Name="ClipboardToggle" OnContent="" OffContent="" MinWidth="0" Toggled="Clipboard_Toggled" />
@@ -98,6 +119,13 @@
                     <Button Content="Logs" Click="OpenLogs_Click" />
                 </StackPanel>
             </controls:SettingsCard>
+
+            <!-- Shortcuts: one card per registered command, built in code. -->
+            <TextBlock Text="Shortcuts" Style="{StaticResource SectionHeaderStyle}" />
+            <InfoBar x:Name="HotkeyWarning" Severity="Warning" IsClosable="False" IsOpen="False"
+                     Title="Some shortcuts are taken"
+                     Message="Another app is already using them. Pick a different combination." />
+            <StackPanel x:Name="ShortcutCards" Spacing="4" />
         </StackPanel>
     </ScrollViewer>
 </Page>

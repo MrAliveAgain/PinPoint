@@ -161,7 +161,13 @@ public sealed partial class ManagerWindow : Window
 
     public void ShowAndActivate(string? page)
     {
-        if (page is not null) Navigate(page);
+        if (page is not null)
+        {
+            // A brand-new window's NavigationView has no Settings item until it's loaded: go there once it is.
+            if (Nav.IsLoaded) Navigate(page);
+            else Nav.Loaded += (_, _) => Navigate(page);
+        }
+
         if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } presenter) presenter.Restore();
         if (!AppWindow.IsVisible) AppWindow.Show(activateWindow: true); // was tucked into the tray
         Activate();
