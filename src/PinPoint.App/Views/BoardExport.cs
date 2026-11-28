@@ -256,27 +256,12 @@ public static class BoardExport
     }
 
     /// <summary>Asks where to save a PNG (starting in Pictures). Null if cancelled.</summary>
-    public static async Task<string?> PickPngAsync(nint ownerWindow, string suggestedName)
-    {
-        var picker = new FileSavePicker
-        {
-            SuggestedStartLocation = PickerLocationId.PicturesLibrary,
-            SuggestedFileName = SafeFileName(suggestedName),
-        };
-        picker.FileTypeChoices.Add("PNG image", [".png"]);
-        WinRT.Interop.InitializeWithWindow.Initialize(picker, ownerWindow);
-
-        using (AppHost.Current.Pins.DialogInFront()) return (await picker.PickSaveFileAsync())?.Path;
-    }
+    public static Task<string?> PickPngAsync(nint ownerWindow, string suggestedName) =>
+        Helpers.FileDialogs.SaveAsync(ownerWindow, SafeFileName(suggestedName), "PNG image", ".png",
+            Microsoft.Windows.Storage.Pickers.PickerLocationId.PicturesLibrary);
 
     /// <summary>Asks for a background picture (starting in Pictures). Null if cancelled.</summary>
-    private static async Task<string?> PickImageAsync(nint ownerWindow)
-    {
-        var picker = new FileOpenPicker { SuggestedStartLocation = PickerLocationId.PicturesLibrary, ViewMode = PickerViewMode.Thumbnail };
-        foreach (string type in (string[])[".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"]) picker.FileTypeFilter.Add(type);
-        WinRT.Interop.InitializeWithWindow.Initialize(picker, ownerWindow);
-        using (AppHost.Current.Pins.DialogInFront()) return (await picker.PickSingleFileAsync())?.Path;
-    }
+    private static Task<string?> PickImageAsync(nint ownerWindow) => Helpers.FileDialogs.OpenImageAsync(ownerWindow);
 
     /// <summary>Pins to choose from on the left; the picture as it will be saved, and the options, on the right.</summary>
     private static Grid Layout(PinPicker picker, Image result, ProgressRing rendering, TextBlock size,

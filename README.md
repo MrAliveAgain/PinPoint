@@ -135,6 +135,7 @@ A board saves your pinned snips and notes exactly as you left them, so you can o
 
 - Settings and logs: `%LocalAppData%\PinPoint`
 - Saved snips: `Pictures\PinPoint` (you can change this)
+- Save as… opens wherever you last saved, or a folder you pick in Settings (**Save as… opens in**)
 - Boards: `%LocalAppData%\PinPoint\boards`, one folder per board (a `board.json`, each snip's image and a small preview). Snips that aren't in a board are kept the same way in `%LocalAppData%\PinPoint\session` until you close them.
 - Notes: `%LocalAppData%\PinPoint\notes`, one plain `.txt` file per note. When you close a note that has text in it, it's moved to `notes\closed` rather than deleted, in case you closed it by accident.
 - Start with Windows, only if you turn it on: one entry under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`

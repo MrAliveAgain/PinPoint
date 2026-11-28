@@ -1213,7 +1213,18 @@ public sealed class PinManager : IDisposable
                     WindowStyler.SetTopmost(hwnd, true);
                     // Focus too, so you can type the file name straight away (a plain SetForegroundWindow is
                     // often refused here, leaving the keyboard on the page you snipped). Retried until it sticks.
-                    if (Win32.ForceForeground(hwnd)) return;
+                    if (Win32.ForceForeground(hwnd))
+                    {
+                        // And the cursor in the file name box (the dialog fills in its controls a moment later).
+                        for (int i = 0; i < 25 && !cancel.IsCancellationRequested; i++)
+                        {
+                            if (Win32.FocusFileNameBox(hwnd)) return;
+                            await Task.Delay(40);
+                        }
+
+                        return;
+                    }
+
                     break;
                 }
 

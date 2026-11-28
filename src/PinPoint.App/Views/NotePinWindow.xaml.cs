@@ -405,21 +405,9 @@ public sealed partial class NotePinWindow : Window, IPinSurface
         }
     }
 
-    private async Task<string?> PickFileAsync()
-    {
-        var picker = new Windows.Storage.Pickers.FileSavePicker
-        {
-            SuggestedStartLocation = Windows.Storage.Pickers.PickerLocationId.DocumentsLibrary,
-            SuggestedFileName = _exportPath is not null ? Path.GetFileNameWithoutExtension(_exportPath) : SuggestedName(),
-        };
-        picker.FileTypeChoices.Add("Text file", [".txt"]);
-        WinRT.Interop.InitializeWithWindow.Initialize(picker, _hwnd);
-
-        Windows.Storage.StorageFile? file;
-        using (AppHost.Current.Pins.DialogInFront()) file = await picker.PickSaveFileAsync(); // dialog in front of pins
-        return file?.Path;
-    }
-
+    private Task<string?> PickFileAsync() =>
+        FileDialogs.SaveAsync(_hwnd, _exportPath is not null ? Path.GetFileNameWithoutExtension(_exportPath) : SuggestedName(),
+            "Text file", ".txt", Microsoft.Windows.Storage.Pickers.PickerLocationId.DocumentsLibrary);
     /// <summary>The note's first line, made safe for a file name (like Notepad's untitled → first line).</summary>
     private string SuggestedName()
     {

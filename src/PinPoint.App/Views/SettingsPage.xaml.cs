@@ -61,6 +61,7 @@ public sealed partial class SettingsPage : Page
             MinimizeToTrayToggle.IsOn = settings.MinimizeToTray;
             StartupToggle.IsOn = StartupRegistration.IsEnabled;
             FolderCard.Description = _host.Settings.SnipFolder;
+            ShowSaveAsFolder();
             AboutCard.Description = $"Version {typeof(App).Assembly.GetName().Version?.ToString(3)} · Pin windows and snips on top of anything.";
 
             BuildColorChoices(settings.HighlightColor);
@@ -218,17 +219,9 @@ public sealed partial class SettingsPage : Page
     {
         try
         {
-            var picker = new FolderPicker { SuggestedStartLocation = PickerLocationId.PicturesLibrary };
-            picker.FileTypeFilter.Add("*");
-            if (XamlRoot?.ContentIslandEnvironment?.AppWindowId is { } id)
-                WinRT.Interop.InitializeWithWindow.Initialize(picker, Win32Interop.GetWindowFromWindowId(id));
-
-            Windows.Storage.StorageFolder? folder;
-            using (AppHost.Current.Pins.DialogInFront()) folder = await picker.PickSingleFolderAsync();
-            if (folder is null) return;
-
-            _host.Settings.Update(s => s.SnipFolder = folder.Path);
-            FolderCard.Description = folder.Path;
+            if (await PickFolderAsync() is not { } folder) return;
+            _host.Settings.Update(s => s.SnipFolder = folder);
+            FolderCard.Description = folder;
         }
         catch (Exception ex)
         {
@@ -237,6 +230,37 @@ public sealed partial class SettingsPage : Page
     }
 
     private void OpenFolder_Click(object sender, RoutedEventArgs e) => _host.Storage.OpenFolder();
+
+    private Task<string?> PickFolderAsync() =>
+        Helpers.FileDialogs.PickFolderAsync(Win32Interop.GetWindowFromWindowId(XamlRoot.ContentIslandEnvironment.AppWindowId));
+
+    /// <summary>Where every Save as… opens (snips, notes, board pictures). Empty: wherever Windows last saved.</summary>
+    private async void ChangeSaveAsFolder_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (await PickFolderAsync() is not { } folder) return;
+            _host.Settings.Update(s => s.SaveAsFolder = folder);
+            ShowSaveAsFolder();
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Folder picker failed", ex);
+        }
+    }
+
+    private void ResetSaveAsFolder_Click(object sender, RoutedEventArgs e)
+    {
+        _host.Settings.Update(s => s.SaveAsFolder = null);
+        ShowSaveAsFolder();
+    }
+
+    private void ShowSaveAsFolder()
+    {
+        string? folder = _host.Settings.Current.SaveAsFolder;
+        SaveAsFolderCard.Description = string.IsNullOrEmpty(folder) ? "Wherever you saved last time" : folder;
+        ResetSaveAsFolderButton.Visibility = string.IsNullOrEmpty(folder) ? Visibility.Collapsed : Visibility.Visible;
+    }
 
     private void OpenSettingsFile_Click(object sender, RoutedEventArgs e)
     {

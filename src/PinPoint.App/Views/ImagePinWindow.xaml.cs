@@ -449,15 +449,11 @@ public sealed partial class ImagePinWindow : Window, IPinSurface
         try
         {
             if (IsShut) return;
-            var picker = new FileSavePicker { SuggestedFileName = SnipStorage.CreateFileName() };
-            picker.FileTypeChoices.Add("PNG image", [".png"]);
-            WinRT.Interop.InitializeWithWindow.Initialize(picker, _hwnd);
+            string? path = await Helpers.FileDialogs.SaveAsync(_hwnd, Path.GetFileNameWithoutExtension(SnipStorage.CreateFileName()),
+                "PNG image", ".png", Microsoft.Windows.Storage.Pickers.PickerLocationId.PicturesLibrary);
+            if (path is null) return;
 
-            Windows.Storage.StorageFile? file;
-            using (AppHost.Current.Pins.DialogInFront()) file = await picker.PickSaveFileAsync(); // dialog in front of pins
-            if (file is null) return;
-
-            await _storage.SaveToAsync(Frame, file.Path);
+            await _storage.SaveToAsync(Frame, path);
             ShowBadge("Saved");
         }
         catch (Exception ex)

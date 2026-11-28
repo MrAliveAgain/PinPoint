@@ -27,6 +27,13 @@
                     <Button Content="Open" Click="OpenFolder_Click" />
                 </StackPanel>
             </controls:SettingsCard>
+            <controls:SettingsCard x:Name="SaveAsFolderCard" Glyph="&#xE792;" Header="Save as… opens in">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="Change…" Click="ChangeSaveAsFolder_Click" />
+                    <Button x:Name="ResetSaveAsFolderButton" Content="Reset" Click="ResetSaveAsFolder_Click"
+                            ToolTipService.ToolTip="Go back to opening wherever you saved last time" />
+                </StackPanel>
+            </controls:SettingsCard>
             <controls:SettingsCard Glyph="&#xE8C8;" Header="Copy snips to the clipboard"
                                    Description="Paste a snip straight into Discord, notes, anywhere.">
                 <ToggleSwitch x:Name="ClipboardToggle" OnContent="" OffContent="" MinWidth="0" Toggled="Clipboard_Toggled" />

@@ -19,6 +19,9 @@ public sealed class AppSettings
     /// <summary>Where snips are saved; null means Pictures\PinPoint.</summary>
     public string? SnipFolder { get; set; }
 
+    /// <summary>Where Save as… dialogs open (snips, notes, board pictures). Null: wherever Windows last saved.</summary>
+    public string? SaveAsFolder { get; set; }
+
     public bool SaveSnips { get; set; } = true;
 
     public bool CopySnipsToClipboard { get; set; } = true;
