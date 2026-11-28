@@ -20,6 +20,9 @@ public sealed class SnipService(PinManager pins, SnipStorage storage, SettingsSe
     /// <summary>While a series is open: where the next snip goes (numbered, in its folder). Set by AppHost.</summary>
     public Func<string, string?>? SeriesPath { get; set; }
 
+    /// <summary>Set by AppHost: the series, for closing its previous snip and taking the new one.</summary>
+    public SeriesService? Series { get; set; }
+
     /// <summary>
     /// Snips after <paramref name="seconds"/>, so you can open a menu or hover something first, like Snipping
     /// Tool's delay. Nothing is shown during the wait (it would end up in the shot). Starting again restarts it.
@@ -61,6 +64,9 @@ public sealed class SnipService(PinManager pins, SnipStorage storage, SettingsSe
 
         try
         {
+            // In a series, moving on closes the previous snip (saved, drawing and all) so it isn't in the shot.
+            if (Series?.FinishCurrent() == true) await Task.Delay(120);
+
             // Pinned windows stay below the overlay until the selection is done
             // (snipping from a pinned Chrome window or another snip is a normal use).
             PixelRect? selection;
@@ -90,6 +96,7 @@ public sealed class SnipService(PinManager pins, SnipStorage storage, SettingsSe
             {
                 await storage.SaveToAsync(snip, seriesPath); // in the open series, whatever the "save snips" setting
                 window.SavedPath = seriesPath;
+                Series?.Adopt(window, seriesPath);
             }
             else
             {

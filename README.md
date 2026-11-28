@@ -29,7 +29,7 @@ It sits in the tray and doesn't do anything until you press a shortcut.
 ## What it does
 
 - **Snip & pin.** <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>S</kbd> freezes the screen. Drag a box, or click a window to grab all of it, and that piece stays on top right where it was. It's also saved as a PNG and copied to your clipboard. Need to open a menu or hover something first? Set a 3, 5 or 10 second delay next to the Snip & pin button (or use **Snip after a delay** in the tray).
-- **Series: screens that belong together.** Going through a tutorial or guide? <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>R</kbd> starts a series, and every snip after that (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>S</kbd>, working exactly as usual) is also saved, numbered in order, into one new folder named after the page or app you were on. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Q</kbd> is a **quick shot**: the whole screen under your mouse, saved in one press with nothing to select. Press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>R</kbd> again to end the series. No naming, no Save as. Outside a series, a quick shot just goes in your snips folder.
+- **Series: screens that belong together.** Going through a tutorial or guide? <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Home</kbd> starts a series, and every snip after that (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>S</kbd>, working exactly as usual) is saved the moment you take it, numbered in order, into one new folder named after the page or app you were on. Taking the next one closes the previous snip (anything you drew on it is saved with it), so it's never in the way. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Q</kbd> is a **quick shot**: the whole screen under your mouse, saved in one press with nothing to select. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>End</kbd> ends the series. No naming, no Save as. Outside a series, a quick shot just goes in your snips folder.
 - **Pin any window.** <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd> keeps the window you're in above everything else, with a coloured border so you can tell which one it is. Press it again to unpin.
 - **Grab text out of snips.** If a snip has text in it, a small **T** button appears when you hover. Click it, drag over the words you want, and they're copied when you let go. Tables keep their rows and columns when you paste them. It uses the text recognition built into Windows, so it all happens on your PC. You can also right-click a snip → **Copy text** to grab all of it at once.
 
@@ -78,7 +78,7 @@ All of these can be changed in Settings.
 |---|---|
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>S</kbd> | Snip a part of the screen and pin it |
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd> | Pin / unpin the window you're in |
-| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>R</kbd> | Start / end a series (snips and quick shots go, numbered, into one folder) |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Home</kbd> / <kbd>End</kbd> | Start / end a series (snips and quick shots go, numbered, into one folder) |
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Q</kbd> | Quick shot: save the whole screen under the mouse, nothing to select |
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>N</kbd> | New note |
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>I</kbd> | Pin the image you copied |

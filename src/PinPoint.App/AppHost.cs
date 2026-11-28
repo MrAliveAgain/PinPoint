@@ -35,6 +35,7 @@ public sealed class AppHost : IDisposable
         Snips = new SnipService(Pins, Storage, Settings, Notifier);
         Series = new SeriesService(Pins, Storage, Settings, Notifier);
         Snips.SeriesPath = Series.NextPath;
+        Snips.Series = Series;
         Boards = new BoardService(dispatcher, Pins, Settings);
         RegisterCommands();
         QuickSlots = new QuickSlots(dispatcher, Settings, Commands, Pins);
@@ -199,11 +200,32 @@ public sealed class AppHost : IDisposable
 
         Commands.Add(new AppCommand
         {
-            Id = CommandIds.ToggleSeries,
-            Title = "Start / end a series",
-            Description = "Start a series: every quick shot and snip after this is saved, numbered, into one new folder (named after the page or app you're in). Press again to end it.",
+            Id = CommandIds.StartSeries,
+            Title = "Start a series",
+            Description = "Every snip and quick shot after this is saved, numbered, into one new folder (named after the page or app you're in). Pressed during a series, it starts a fresh one.",
             Glyph = "\uE7C8",
-            DefaultHotkey = "Ctrl+Alt+R",
+            DefaultHotkey = "Ctrl+Alt+Home",
+            ShowInTray = false,
+            Execute = Series.Start,
+        });
+
+        Commands.Add(new AppCommand
+        {
+            Id = CommandIds.EndSeries,
+            Title = "End the series",
+            Description = "Finish the series: the last snip is saved (drawing and all) and the folder is complete.",
+            Glyph = "\uE73E",
+            DefaultHotkey = "Ctrl+Alt+End",
+            ShowInTray = false,
+            Execute = Series.End,
+        });
+
+        Commands.Add(new AppCommand
+        {
+            Id = CommandIds.ToggleSeries,
+            Title = "Series",
+            Description = "Start a series, or end the one that's running (for the tray and quick slots).",
+            Glyph = "\uE7C8",
             IsChecked = () => Series.IsRecording,
             Execute = Series.Toggle,
         });

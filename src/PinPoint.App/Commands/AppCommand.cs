@@ -39,6 +39,8 @@ public static class CommandIds
     public const string PinActiveWindow = "pinActiveWindow";
     public const string SnipAndPin = "snipAndPin";
     public const string ToggleSeries = "toggleSeries";
+    public const string StartSeries = "startSeries";
+    public const string EndSeries = "endSeries";
     public const string QuickShot = "quickShot";
     public const string OpenSeriesFolder = "openSeriesFolder";
     public const string NewNote = "newNote";

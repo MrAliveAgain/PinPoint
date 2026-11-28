@@ -140,7 +140,7 @@
                         </StackPanel>
                     </ToggleButton>
                     <ToggleButton x:Name="SeriesToggle" Click="Series_Click" Style="{StaticResource StripToggleStyle}"
-                                  ToolTipService.ToolTip="Series: quick shots and snips go, numbered, into one new folder until you click again. Quick shot saves the whole screen in one press (shortcuts in Settings).">
+                                  ToolTipService.ToolTip="Series: snips and quick shots go, numbered, into one new folder until you click again (Ctrl+Alt+Home / End by default; quick shot Ctrl+Alt+Q).">
                         <StackPanel Orientation="Horizontal" Spacing="7">
                             <FontIcon Glyph="&#xE7C8;" FontSize="14" />
                             <TextBlock x:Name="SeriesText" Text="Series" />

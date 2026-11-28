@@ -23,6 +23,10 @@ public sealed class SeriesService(PinManager pins, SnipStorage storage, Settings
     private string? _folder;
     private int _count;
 
+    /// <summary>The snip pinned by the last series capture: closed (and its drawing saved) when you move on.</summary>
+    private Views.ImagePinWindow? _current;
+    private string? _currentPath;
+
     public bool IsRecording => _pendingName is not null;
 
     public int Count => _count;
@@ -38,19 +42,21 @@ public sealed class SeriesService(PinManager pins, SnipStorage storage, Settings
         else Start();
     }
 
+    /// <summary>Starts a series. Pressed during one, it ends that one and starts a fresh one.</summary>
     public void Start()
     {
-        if (IsRecording) return;
+        if (IsRecording) End();
         _pendingName = $"Series {DateTime.Now:yyyy-MM-dd HH-mm}{AppSuffix()}";
         _folder = null; // made on the first shot, so an empty series leaves nothing behind
         _count = 0;
-        notifier.Show("", "Series started", "Quick shots and snips now go into one folder. Same shortcut to end it.", force: true);
+        notifier.Show("", "Series started", "Snips and quick shots now go into one folder until you end it.", force: true);
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
     public void End()
     {
         if (!IsRecording) return;
+        Release(close: false); // the last snip stays up, its drawing saved
         string? folder = _folder;
         int count = _count;
         _pendingName = null;
@@ -81,11 +87,58 @@ public sealed class SeriesService(PinManager pins, SnipStorage storage, Settings
         return Path.Combine(_folder, $"{_count:00} {kind} {DateTime.Now:HH-mm-ss}.png");
     }
 
+    /// <summary>A series snip was just pinned and saved: it's the current one until the next capture.</summary>
+    public void Adopt(Views.ImagePinWindow window, string path)
+    {
+        _current = window;
+        _currentPath = path;
+        window.UserClosing += (_, _) => { if (_current == window) Release(close: false); };
+        window.Closed += (_, _) => { if (_current == window) (_current, _currentPath) = (null, null); }; // closed some other way (board switch)
+    }
+
+    /// <summary>
+    /// Moving on to the next capture: the previous series snip closes (so it isn't in the next shot) after
+    /// saving whatever was drawn on it. Returns true if a snip was closed, so the caller can let the screen settle.
+    /// </summary>
+    public bool FinishCurrent() => Release(close: true);
+
+    private bool Release(bool close)
+    {
+        if (_current is not { } window || _currentPath is not { } path) return false;
+        _current = null;
+        _currentPath = null;
+
+        var strokes = window.GetStrokePoints();
+        if (strokes.Count > 0)
+        {
+            // Saved again at its own size with the drawing on it (the plain one was saved when it was captured).
+            var frame = window.Frame;
+            var item = new CollageImage(new Core.Geometry.PixelRect(0, 0, frame.Width, frame.Height), frame, null, strokes);
+            _ = SaveDrawnAsync(item, path);
+        }
+
+        if (close) window.Close();
+        return close;
+    }
+
+    private static async Task SaveDrawnAsync(CollageImage item, string path)
+    {
+        try
+        {
+            if (await CollageRenderer.RenderItemPngAsync(item, dark: true) is { } png) await File.WriteAllBytesAsync(path, png);
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"Could not save the drawing on {path}", ex);
+        }
+    }
+
     /// <summary>Saves the whole screen under the mouse straight away: into the series if one is open.</summary>
     public async void QuickShot()
     {
         try
         {
+            if (FinishCurrent()) await Task.Delay(120); // let the closed snip leave the screen first
             Win32.GetCursorPos(out var cursor);
             var (monitor, _) = WindowEnumerator.GetMonitorAt(cursor.X, cursor.Y);
             CapturedFrame frame;
