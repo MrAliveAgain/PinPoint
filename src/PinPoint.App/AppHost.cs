@@ -33,6 +33,8 @@ public sealed class AppHost : IDisposable
         Ocr = new OcrService();
         Pins = new PinManager(dispatcher, Settings, Storage, Ocr, Notifier);
         Snips = new SnipService(Pins, Storage, Settings, Notifier);
+        Series = new SeriesService(Pins, Storage, Settings, Notifier);
+        Snips.SeriesPath = Series.NextPath;
         Boards = new BoardService(dispatcher, Pins, Settings);
         RegisterCommands();
         QuickSlots = new QuickSlots(dispatcher, Settings, Commands, Pins);
@@ -58,6 +60,8 @@ public sealed class AppHost : IDisposable
     public PinManager Pins { get; }
 
     public SnipService Snips { get; }
+
+    public SeriesService Series { get; }
 
     public BoardService Boards { get; }
 
@@ -191,6 +195,36 @@ public sealed class AppHost : IDisposable
             Glyph = "",
             DefaultHotkey = "Ctrl+Alt+S",
             Execute = Snips.Start,
+        });
+
+        Commands.Add(new AppCommand
+        {
+            Id = CommandIds.ToggleSeries,
+            Title = "Start / end a series",
+            Description = "Start a series: every quick shot and snip after this is saved, numbered, into one new folder (named after the page or app you're in). Press again to end it.",
+            Glyph = "\uE7C8",
+            DefaultHotkey = "Ctrl+Alt+R",
+            IsChecked = () => Series.IsRecording,
+            Execute = Series.Toggle,
+        });
+
+        Commands.Add(new AppCommand
+        {
+            Id = CommandIds.QuickShot,
+            Title = "Quick shot",
+            Description = "Save the whole screen under your mouse in one press, nothing to select. Goes into the open series, or else your snips folder.",
+            Glyph = "\uE722",
+            DefaultHotkey = "Ctrl+Alt+Q",
+            Execute = Series.QuickShot,
+        });
+
+        Commands.Add(new AppCommand
+        {
+            Id = CommandIds.OpenSeriesFolder,
+            Title = "Open series folder",
+            Description = "Open the folder of the last series (or your snips folder).",
+            Glyph = "\uE838",
+            Execute = Series.OpenLastFolder,
         });
 
         Commands.Add(new AppCommand

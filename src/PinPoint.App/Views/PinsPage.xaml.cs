@@ -24,6 +24,7 @@ public sealed partial class PinsPage : Page
             _host.Pins.StateChanged += OnPinsChanged;
             _host.Pins.Items.CollectionChanged += OnItemsChanged;
             _host.HotkeysChanged += OnPinsChanged;
+            _host.Series.Changed += OnPinsChanged;
             PinItem.OpacityEdited += OnOpacityEdited;
             Refresh();
         };
@@ -32,6 +33,7 @@ public sealed partial class PinsPage : Page
             _host.Pins.StateChanged -= OnPinsChanged;
             _host.Pins.Items.CollectionChanged -= OnItemsChanged;
             _host.HotkeysChanged -= OnPinsChanged;
+            _host.Series.Changed -= OnPinsChanged;
             PinItem.OpacityEdited -= OnOpacityEdited;
         };
     }
@@ -76,6 +78,8 @@ public sealed partial class PinsPage : Page
         HideNotesToggle.IsChecked = pins.HasNotesOpen && pins.AreNotesHidden;
         HideSnipsToggle.IsChecked = pins.HasSnips && pins.AreSnipsHidden;
         QuickSlotsToggle.IsChecked = _host.QuickSlots.IsVisible;
+        SeriesToggle.IsChecked = _host.Series.IsRecording;
+        SeriesText.Text = _host.Series.IsRecording ? $"Series · {_host.Series.Count}" : "Series";
         PeekToggle.IsEnabled = pins.HasPins;
         PeekToggle.IsChecked = pins.IsPeeking;
         HideWindowsToggle.IsEnabled = pins.HasWindowPins;
@@ -273,6 +277,8 @@ public sealed partial class PinsPage : Page
     private void Peek_Click(object sender, RoutedEventArgs e) => _host.Pins.TogglePeek();
 
     private void QuickSlots_Click(object sender, RoutedEventArgs e) => _host.QuickSlots.Toggle();
+
+    private void Series_Click(object sender, RoutedEventArgs e) => _host.Series.Toggle();
 
     private void ClickThrough_Click(object sender, RoutedEventArgs e) => _host.Pins.ToggleClickThrough();
 

@@ -17,6 +17,9 @@ public sealed class SnipService(PinManager pins, SnipStorage storage, SettingsSe
 
     private CancellationTokenSource? _delay;
 
+    /// <summary>While a series is open: where the next snip goes (numbered, in its folder). Set by AppHost.</summary>
+    public Func<string, string?>? SeriesPath { get; set; }
+
     /// <summary>
     /// Snips after <paramref name="seconds"/>, so you can open a menu or hover something first, like Snipping
     /// Tool's delay. Nothing is shown during the wait (it would end up in the shot). Starting again restarts it.
@@ -83,7 +86,15 @@ public sealed class SnipService(PinManager pins, SnipStorage storage, SettingsSe
             var window = pins.PinSnip(snip);
 
             if (settings.Current.CopySnipsToClipboard) await storage.CopyToClipboardAsync(snip);
-            window.SavedPath = await storage.SaveToSnipFolderAsync(snip);
+            if (SeriesPath?.Invoke("Snip") is { } seriesPath)
+            {
+                await storage.SaveToAsync(snip, seriesPath); // in the open series, whatever the "save snips" setting
+                window.SavedPath = seriesPath;
+            }
+            else
+            {
+                window.SavedPath = await storage.SaveToSnipFolderAsync(snip);
+            }
         }
         catch (Exception ex)
         {

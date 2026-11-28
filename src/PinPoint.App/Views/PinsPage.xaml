@@ -139,6 +139,13 @@
                             <TextBlock Text="Click-through" />
                         </StackPanel>
                     </ToggleButton>
+                    <ToggleButton x:Name="SeriesToggle" Click="Series_Click" Style="{StaticResource StripToggleStyle}"
+                                  ToolTipService.ToolTip="Series: quick shots and snips go, numbered, into one new folder until you click again. Quick shot saves the whole screen in one press (shortcuts in Settings).">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <FontIcon Glyph="&#xE7C8;" FontSize="14" />
+                            <TextBlock x:Name="SeriesText" Text="Series" />
+                        </StackPanel>
+                    </ToggleButton>
                     <ToggleButton x:Name="QuickSlotsToggle" Click="QuickSlots_Click" Style="{StaticResource StripToggleStyle}"
                                   ToolTipService.ToolTip="Quick slots: floating glass buttons for any action, one click each (right-click a slot to choose its action, drag to move)">
                         <StackPanel Orientation="Horizontal" Spacing="7">
